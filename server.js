@@ -1,15 +1,24 @@
-global.fetch = (...args) => import('node-fetch').then(({default: fetch}) => fetch(...args));const express = require("express");
+const express = require("express");
+const fetch = require("node-fetch");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
-// =====================
-// EMBEDDING
-// =====================
+app.get("/", (req, res) => {
+  res.json({
+    status: "ok",
+    service: "openai-proxy"
+  });
+});
+
 app.post("/embedding", async (req, res) => {
   try {
+    if (!OPENAI_API_KEY) {
+      return res.status(500).json({ error: "OPENAI_API_KEY belum diset" });
+    }
+
     const r = await fetch("https://api.openai.com/v1/embeddings", {
       method: "POST",
       headers: {
@@ -23,17 +32,18 @@ app.post("/embedding", async (req, res) => {
     });
 
     const data = await r.json();
-    res.json(data);
+    res.status(r.status).json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// =====================
-// CHAT
-// =====================
 app.post("/chat", async (req, res) => {
   try {
+    if (!OPENAI_API_KEY) {
+      return res.status(500).json({ error: "OPENAI_API_KEY belum diset" });
+    }
+
     const r = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -44,12 +54,14 @@ app.post("/chat", async (req, res) => {
     });
 
     const data = await r.json();
-    res.json(data);
+    res.status(r.status).json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.listen(3000, () => {
-  console.log("Proxy jalan di http://localhost:3000");
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`Proxy jalan di port ${PORT}`);
 });
